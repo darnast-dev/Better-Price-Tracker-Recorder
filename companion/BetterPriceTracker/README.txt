@@ -1,4 +1,4 @@
-BETTER PRICE TRACKER RECORDER 2.6.0
+BETTER PRICE TRACKER RECORDER 3.0.0
 Optional Windows recorder by Darnast
 
 The addon works on its own. This free companion adds market snapshots
@@ -9,7 +9,7 @@ QUICK START
 
 1. Install Better Price Tracker for WoW Forever from CurseForge. Close WoW.
    If a recorder is running, choose Exit recorder in its tray menu.
-2. Open Better-Price-Tracker-Recorder-2.6.0-Setup.msi and choose Install.
+2. Open Better-Price-Tracker-Recorder-3.0.0-Setup.msi and choose Install.
    The app lives in %LOCALAPPDATA%\Programs\Better Price Tracker.
    You can remove the downloaded MSI after setup. No ZIP extraction.
 3. Choose whether to Start at Windows sign-in and click Continue. This
@@ -24,14 +24,14 @@ QUICK START
    Better Price Tracker - Local Data. In /bpt settings choose Auto or
    Imported as the price source and leave TSM mode off.
 
-An empty chart after setup or a priority change may mean history is still
-downloading. Leave the recorder running and try /reload later. Check
-/bpt status to see what WoW has loaded. Large lists can take several
-hours to finish. You can use the first prices as soon as they arrive.
+Use a Better Price Tracker addon that supports the schema 2 import.
+Earlier addons cannot read this version's data. Leave the recorder
+running until Status and coverage shows a full snapshot. Try /reload
+to refresh charts. Check /bpt status to see what the addon loaded.
 
 CHOOSING A MARKET
 
-Use addon 2.6.0 or later for RP and RP-PvP. Select one market at a time.
+Select one market at a time.
 Both EU and US use the same house IDs for these faction markets.
   PvP           Alliance 110    Horde 113
   Normal        Alliance 111    Horde 114
@@ -53,7 +53,7 @@ TSM Desktop App sync. It bypasses recorder prices. Untick Use TradeSkillMaster
 UPDATING FROM A 2.x RECORDER
 
 1. Close WoW. Right-click the old recorder's tray icon and choose Exit
-   recorder. Leave its sign-in setting alone. Run the 2.6.0 MSI. If the
+   recorder. Leave its sign-in setting alone. Run the 3.0.0 MSI. If the
    old recorder is still closing, choose Retry once it exits.
 2. Review Start at Windows sign-in. When upgrading from 2.5.1, the older
    MSI may remove its startup shortcut. Tick the box again if you want
@@ -64,107 +64,54 @@ UPDATING FROM A 2.x RECORDER
 
 Before activating, the recorder backs up your existing recorder data to
 %LOCALAPPDATA%\Darnast\BetterPriceTracker-Backups. Choose Open backup
-on the final screen to see it. Your markets, priority lists and history
-stay in place. Keep old portable files until you verify the upgrade.
+on the final screen to see it. Existing market archives and lists remain
+on disk. The recorder starts a separate price history because 3.0.0
+records the lowest listed price, which differs from older market values.
+Keep earlier files and backups until you verify the new import.
+
+If you use a 1.x portable recorder, disable its sign-in shortcut and exit
+it first. Back up the complete old addon and recorder folder outside
+AddOns. Do not combine the two archives or run both recorders.
 
 This release needs Windows and .NET Framework 4.8. It is unsigned.
 If Windows blocks a download, stop and keep your protections enabled.
 Do not use the withdrawn original 2.5.0 installer. See
 https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/#recovery
 
-DAILY HISTORY
+PRICES AND ESTIMATED SALES
 
-With Auto or Imported selected, press H over an item. Choose Daily
-history for up to 90 completed UTC days of prices from Umbral Market.
-Hover over a day to see its price and the change since the previous
-day. Available base items are included regardless of your priority
-choices. New items and markets can have fewer days. The recorder checks
-at most once per 24 hours. Missing days stay blank. Daily prices stay
-separate from hourly history, heatmaps and forecasts.
+https://auctionhouse.tk.gg/data/
 
-PRIORITY ITEMS
+The recorder checks the selected market about once an hour. It downloads
+whole-market snapshots and recovers missed hours for all available items
+automatically. No item selection is needed. The first sync can download
+over 100 MB on a busy market. It saves each date locally and reuses it
+while catching up. Gaps in provider data remain blank.
 
-Right-click the tray icon and choose Priority items. Pick lists or type
-one item ID per line under Personal IDs. For example, enter 14047 for
-Runecloth. You can add a name after #. The counter allows up to 200
-unique items per market. To make room, untick Alchemy.txt and select
-Herbalism to keep a smaller herb list. You can also select Mining,
-Tailoring, Leatherworking, Engineering, Cooking or Blacksmithing.
-Choose Save priorities. Changes apply at the next scheduled checks.
-
-Your existing Items.txt, Alchemy.txt and Enchanting.txt are preserved.
-Unticking a list keeps the file and recorded history. PriorityGroups.txt
-stores your choices and extra IDs. Priorities affect missed hourly prices
-and detailed sales recovery. The recorder still collects hourly market
-snapshots for all listed items while running.
-
-MIGRATING FROM A 1.x EU PVP HORDE RECORDER
-
-1. Before replacing the old addon, turn off Start at Windows sign-in in
-   the OLD recorder's tray menu. Exit it, wait for it to close and exit WoW.
-   An old 1.x shortcut cannot be transferred automatically.
-2. Keep a complete backup of the old Darnast_BetterPriceTracker folder
-   outside AddOns, including Hourly.lua, .bak, BPT-History-EU113 and your
-   three priority lists. Keep this backup through migration and testing.
-3. Move the old addon folder out of AddOns before installing the new
-   standalone addon. Keep the new recorder elsewhere. Do not merge the
-   old recorder or archive into the new addon. Never run both recorders.
-4. On first setup for EU PvP Horde (113), choose Yes and select the backed-up
-   folder containing Hourly.lua. The recorder copies the recognized data
-   and lists, validates the copies and leaves the originals untouched.
-   Choose No only for a new archive. A market with a local archive already
-   present will reuse it. Setup never overwrites it with another import.
-5. Check the latest snapshot, priorities and imported hours before enabling
-   startup in the new tray menu. Recovery cannot recreate missing backups.
-
-HOW IT WORKS
-
-Data by Umbral Market  https://umbralmarket.com/forever
-Item links  https://umbralmarket.com/forever/item/{id}
-Estimated sales  https://auctionhouse.tk.gg/data/
-
-The recorder checks each selected market overview at most once per hour
-under normal operation. The hourly price is the average of the cheapest 15% of
-listed units. Estimated sales compare successive auction snapshots.
-Missing observations stay unknown. A delay can reflect an upstream gap,
-a requested pause, an unavailable item or a recorder that was closed.
-
-The feeds update independently. The latest full-market data is useful
-before all priority histories finish. To avoid overloading free services,
-the recorder staggers recovery and remembers its request budgets across
-restarts. A history query can restore several missing hours at once.
-
-- Up to 24 missing price histories per pass, 15 to 20 seconds apart.
-  Price recovery can reach back seven days. A new 195-item watchlist may
-  take nine or more hourly passes to check.
-- Up to 12 detailed sales histories per pass, 10 to 15 seconds apart.
-  Six priority slots are checked first. The other slots rotate across
-  the remaining items. Details can recover up to 30 days and may lag the
-  hourly market summary by more than a day. Evidence is unavailable
-  for an hour until the matching detail arrives.
-- The local archive retains up to 12 calendar months of prices and
-  available priority sales history. The game loads 30 days of prices.
-  EU price heatmaps also use older archived weeks. US price heatmaps use
-  the latest 30 days while US realm-clock handling remains unverified.
-
-For manual edits, use Open archive and priorities in the tray menu.
-Stop the recorder before editing Items.txt, Alchemy.txt or Enchanting.txt.
-Personal IDs come first. An older list over the limit uses the first 200
-distinct IDs. Check RecorderStatus.txt and DemandStatus.txt after restart.
+- Hourly history covers up to 720 hours. The price is the lowest listed
+  unit price at each snapshot. A single cheap listing can affect it.
+  Estimated sales come from changes between consecutive snapshots.
+  They can miss real purchases and are not a record of transactions.
+- Daily history includes up to 90 completed UTC dates as the local archive
+  grows. Each daily price averages the available hourly lowest prices.
+  A new archive usually has fewer days.
+- Right-click the green book and choose Status and coverage to see the
+  most recent full snapshot, number of items, available hours and dates.
+  Open market archive shows the files and RecorderStatus.txt.
 
 PRIVACY AND STORAGE
 
-No account, API key or character information is needed. HTTPS requests
-to umbralmarket.com and auctionhouse.tk.gg identify the tool and include
-your selected market and, for detailed history, item IDs. Those services
-can see ordinary connection information such as your IP address. No game
-credentials, chat, personal transactions, file paths or addon settings are
-uploaded. The recorder does not submit orders or modify auction listings.
+The recorder sends your selected market and requested dates over HTTPS
+to auctionhouse.tk.gg. It identifies the app by its public Darnast name
+and recorder website. The provider sees network details such as your IP.
+No account, API key or character information is needed. No game credentials,
+file paths, addon settings or personal transactions are uploaded. The
+recorder does not submit orders or modify auction listings.
 
-The settings, per-market archives, priorities and status reports stay in
-%LOCALAPPDATA%\Darnast\BetterPriceTracker. Back up this folder while the
-recorder is closed. Allow free space for up to a year of compressed history,
-a separate active archive and a temporary copy during updates.
+Settings, archives and status reports stay in
+%LOCALAPPDATA%\Darnast\BetterPriceTracker. Back up that folder while
+the recorder is closed. Allow space for up to 12 months of compressed
+snapshots in each market, the current import, backups and temporary files.
 
 The recorder only writes a static manifest and a data table under
 Interface\AddOns\Darnast_BPTData. It never edits the main addon. It uses
@@ -190,13 +137,11 @@ builds and redistribute it as part of an unmodified official package.
 For a separately distributed fork, substitute your own icon. The code
 licence gives no right to imply endorsement by Darnast.
 
-Item references and prices use data by Umbral Market
-https://umbralmarket.com/forever
-Estimated sales use TK Auction House data
+Prices, quantities and estimated sales use Auction House data
 https://auctionhouse.tk.gg/data/
 The MIT licence does not cover third-party data, artwork or game assets.
 World of Warcraft belongs to Blizzard Entertainment. This project is
-independent of Blizzard, CurseForge, Overwolf and the data providers.
+independent of Blizzard, CurseForge, Overwolf and the data provider.
 
 MIT License
 

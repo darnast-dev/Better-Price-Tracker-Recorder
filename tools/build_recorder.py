@@ -14,7 +14,7 @@ src = Path('companion/BetterPriceTracker')
 out = Path('dist')
 out.mkdir(exist_ok=True)
 exe = out / 'BPTRecorder.exe'
-version = '2.6.0'
+version = '3.0.0'
 name = f'Better-Price-Tracker-Recorder-{version}-Setup.msi'
 if not __debug__:
     raise SystemExit('Run without -O to keep all checks enabled.')
@@ -25,16 +25,15 @@ if options.build:
     csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     files = ['/nologo','/codepage:65001'] + ['/r:' + x + '.dll' for x in
         ('System.Windows.Forms', 'System.Drawing', 'System.Web.Extensions', 'Microsoft.CSharp')]
-    files += [f'/resource:{src / n},{n}' for n in ('Items.txt', 'Alchemy.txt', 'Enchanting.txt')]
     icon = src / 'BetterPriceTracker.ico'
     files += [f'/win32icon:{icon}', f'/resource:{icon},BetterPriceTracker.ico']
-    units = ['Daily', 'Demand', 'Export', 'FirstRun', 'Priorities', 'Recorder', 'Seasons', 'Setup']
+    units = ['Archive', 'Export', 'Feed', 'FirstRun', 'Recorder', 'Setup', 'Sync']
     assert set(units) == {p.stem for p in src.glob('*.cs')}
     files += [str(src / (unit+'.cs')) for unit in units]
     subprocess.run([csc, '/target:winexe', '/optimize+', f'/out:{exe}', *files], check=True)
-    tests = out / 'RecorderTest2.exe'
-    subprocess.run([csc, '/define:BPT_TEST', '/main:TestRecorder', f'/out:{tests}',
-                    *files, r'tests\recorder.cs', r'tests\daily.cs', r'tests\priorities.cs'], check=True)
+    tests = out / 'RecorderTest3.exe'
+    subprocess.run([csc, '/define:BPT_TEST','/optimize+', '/main:TestRecorder', f'/out:{tests}',
+                    *files, r'tests\recorder.cs'], check=True)
     subprocess.run([tests.resolve()], check=True)
     from recorder_msi import build
     build(out / name, src, exe, version)

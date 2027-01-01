@@ -10,7 +10,7 @@ import tempfile
 os.chdir(Path(__file__).resolve().parents[1])
 if not __debug__:
     raise SystemExit('Run without -O to keep all checks enabled.')
-version='2.6.0'
+version='3.0.0'
 package=Path(f'dist/Better-Price-Tracker-Recorder-{version}-Setup.msi').resolve()
 db=m.OpenDatabase(str(package),m.MSIDBOPEN_READONLY)
 info = db.GetSummaryInformation(0)
@@ -31,9 +31,9 @@ assert props["ProductVersion"]==version and 'ALLUSERS' not in props
 # must both advance, without losing component ownership during replacement.
 upgrade='{68942FB2-80C6-4747-A366-8480C867D2B4}'
 prior_code='{31E32572-E48E-488A-8818-00099CCD3E65}'
-assert props['ProductCode']=='{748798D4-241E-4805-83AC-8551003C671F}' and props['ProductCode']!=prior_code
+assert props['ProductCode']=='{FB67F135-630A-4EC1-86CC-E564CE2FF473}' and props['ProductCode'] not in (prior_code,'{748798D4-241E-4805-83AC-8551003C671F}')
 assert props['UpgradeCode']==upgrade and props['ProductLanguage']=='1033'
-assert tuple(map(int, version.split('.'))) > (2,5,1)
+assert tuple(map(int, version.split('.'))) > (2,6,0)
 assert set(props['SecureCustomProperties'].split(';'))=={'PREVIOUS','NEWERVERSION'}
 assert {tuple(r) for r in rows('Upgrade')}=={
     (upgrade,'0.0.0',version,'','0','','PREVIOUS'),

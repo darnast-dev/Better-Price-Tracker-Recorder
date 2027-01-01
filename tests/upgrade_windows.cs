@@ -11,6 +11,7 @@ class TestRecorder {
 static partial class Recorder {
     static void CheckThat(bool ok,string msg){if(!ok)throw new Exception(msg);}
     static void Reject(Action a){try{a();}catch{return;}throw new Exception("Expected rejection");}
+#if OLD
     static string TestSnapshot(long hour,int price){
         return "{\"region\":\"eu\",\"house\":113,\"faction\":\"horde\",\"set\":\"A\",\"label\":\"PvP\",\"ts\":"+(hour*3600)+",\"fields\":[\"id\",\"mkt\",\"bkey\",\"qty\"],\"rows\":[[13463,"+price+",\"\",7],[11176,98,\"\",12]]}";
     }
@@ -24,7 +25,6 @@ static partial class Recorder {
         CheckThat(File.ReadAllText(DataFile).Contains(",13463:120:7,"),"old export");
         File.WriteAllText(Path.Combine(Root,"RecorderStatus.txt"),"Stopped yesterday\r\nLast check\r\nBetter Price Tracker 2.4.0   /   EU PvP Horde");
     }
-#if OLD
     internal static void Fixture(){
         CheckThat(Home==Path.GetFullPath("Mock"),"old isolated");
         Populate();
@@ -47,7 +47,7 @@ static partial class Recorder {
     // only its own profile and Start folder. Suppress provider polls and shell UI.
     static void RunFlow(string mode){
         bool silent=mode=="background",fresh=mode=="install";
-        nextCheck=nextDemand=long.MaxValue;
+        nextCheck=long.MaxValue;
         string welcome="Start at Windows sign-in";
         int step=silent?2:0,ticks=0;
         if(!silent && !fresh){
@@ -61,7 +61,7 @@ static partial class Recorder {
                 if(step==2){
                     if(tray==null||tray.ContextMenuStrip==null)return;
                     CheckThat(Application.OpenForms.Count==0 && !NeedsWelcome(),"no extra wizard");
-                    CheckThat(ReadSignIn().Current && ActiveHourCount()==(fresh?0:1),"applied selection");
+                    CheckThat(ReadSignIn().Current && File.Exists(Path.Combine(Root,"Hourly.lua"))==!fresh,"applied selection");
                     CheckThat(fresh || Directory.GetDirectories(BackupFolder).Length==1,"one backup");
                     step=3;pulse.Stop();
                     tray.ContextMenuStrip.Items.Cast<ToolStripItem>().Single(x=>x.Text=="Exit recorder").PerformClick();
@@ -132,8 +132,10 @@ static partial class Recorder {
             Console.WriteLine("PASS fresh wizard, market, opt-in, opt-out, quiet restart");return;
         }
         CheckThat(Setup(true,false) && Key=="EU113" && SavedVersion()=="2.4.0","saved setup");
-        var saved=File.ReadAllBytes(Archive);
+        string oldPrices=Path.Combine(Root,"Hourly.lua");
+        var saved=File.ReadAllBytes(oldPrices);
         var cfg=File.ReadAllBytes(Path.Combine(Home,"setup.txt"));
+        var Lists=new[]{"Items.txt","Alchemy.txt","Enchanting.txt"};
         var lists=Lists.Select(x=>File.ReadAllText(Path.Combine(Root,x))).ToArray();
         CheckThat(ClickWelcome(ReadSignIn(),true,false,out enabled)&&!enabled,"preserve off");
         using(var guard=AcquireProfile(false)){
@@ -165,7 +167,7 @@ static partial class Recorder {
             CheckThat(ReadSignIn().Target==Application.ExecutablePath,"permanent folder");
             Reject(delegate{ ApplySignIn(state,false); });
             File.Move(old,old+".removed");
-            CheckThat(ReadSignIn().Current && Setup(true,false) && ActiveHourCount()==1,"no Downloads dependency");
+            CheckThat(ReadSignIn().Current && Setup(true,false) && File.Exists(oldPrices),"no Downloads dependency");
             ApplySignIn(ReadSignIn(),false);
             MakeLink(old);
             CheckThat(ReadSignIn().Version==null,"missing old exe");
@@ -179,18 +181,21 @@ static partial class Recorder {
             ApplySignIn(ReadSignIn(),true);
             CheckThat(ReadSignIn().Current && !File.Exists(OldLink),"portable upgrade");
             Console.WriteLine("PASS 2.4.0 and Portable links, cancel, blocked backup, archive lock, two markets, deleted Downloads, changed/foreign shortcuts");
-            Load(Hour);CheckThat(Watch().Contains(8000001)&&rows[Hour-1].Unpack()[13463]==120,"original data");
-            CheckThat(saved.SequenceEqual(File.ReadAllBytes(Archive)) && cfg.SequenceEqual(File.ReadAllBytes(Path.Combine(Home,"setup.txt"))),"profile preservation");
-            Full(Parse(TestSnapshot(Hour,130)),Hour);Save();Load(Hour);ExportPrices();ExportDemand(ReadBook(Hour),Hour);
+            CheckThat(File.ReadAllText(Path.Combine(Root,"Items.txt")).Contains("8000001"),"original list");
+            CheckThat(saved.SequenceEqual(File.ReadAllBytes(oldPrices)) && cfg.SequenceEqual(File.ReadAllBytes(Path.Combine(Home,"setup.txt"))),"profile preservation");
+            var day=new Day{Date=Hour/24};
+            day.Hours.Add(Hour,new[]{new Quote{Id=13463,Ask=130,Stock=8}});
+            SaveDay(day);Publish(Hour);
             var output=File.ReadAllText(DataFile);
-            CheckThat(output.Contains(",13463:120:7,") && output.Contains(",13463:130:7,") && rows.Count==2,"combined game export");
+            CheckThat(output.StartsWith("Darnast_BPTData={schema=2,") && output.Contains("[13463]=") &&
+                saved.SequenceEqual(File.ReadAllBytes(oldPrices)),"new game export preserves older archive");
             CheckThat(lists.SequenceEqual(Lists.Select(x=>File.ReadAllText(Path.Combine(Root,x)))),"custom list");
             using(var timer=new Timer{Interval=100}){
                 timer.Tick+=delegate{timer.Stop();var f=Application.OpenForms[0];
-                    CheckThat(f.Controls.OfType<Label>().Any(x=>x.Text.Contains("2 hours")),"confirmation");f.AcceptButton.PerformClick();};
-                timer.Start();ShowStarted(ActiveHourCount(),copy);
+                    CheckThat(f.Controls.OfType<Label>().Any(x=>x.Text.Contains("All listed items")),"confirmation");f.AcceptButton.PerformClick();};
+                timer.Start();ShowStarted(copy);
             }
-            Console.WriteLine("PASS history, priorities, settings, new simulated market hour, two-row WoW export, completion screen");
+            Console.WriteLine("PASS previous archives, settings, new simulated market hour, schema 2 import, confirmation");
         }
     }
 #endif

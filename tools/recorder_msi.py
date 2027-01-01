@@ -8,6 +8,7 @@ from msilib import schema, sequence
 UPGRADE = '{68942FB2-80C6-4747-A366-8480C867D2B4}'
 PRODUCTS = {
     '2.5.1': '{31E32572-E48E-488A-8818-00099CCD3E65}',
+    '3.0.0': '{FB67F135-630A-4EC1-86CC-E564CE2FF473}',
     '2.6.0': '{748798D4-241E-4805-83AC-8551003C671F}',
 }
 TITLE = 'Better Price Tracker Recorder'

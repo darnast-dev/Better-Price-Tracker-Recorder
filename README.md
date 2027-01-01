@@ -8,20 +8,22 @@ Check prices and share charts in the [Better Price Tracker Web App](https://darn
 
 ## For players
 
+**3.0.0 is a source candidate.** The published 2.6.0 installer is unchanged and still uses its original feeds. The instructions below describe the candidate and require a Better Price Tracker add-on that reads schema 2. Update the add-on before switching recorders.
+
 1. Install the addon from CurseForge and close WoW. Get the MSI from the [recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). Check the download before opening it.
 2. Choose your AddOns folder and one market. The recorder supports Alliance and Horde in EU and US on PvP, Normal, RP and RP-PvP. Starting at Windows sign-in is optional.
 3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. Choose Auto or Imported in `/bpt settings` and leave TSM mode off.
 4. Hover over an item and press **H** for its history. If a chart is empty, let the recorder finish syncing and try `/reload` later. Check `/bpt status` to see what the game loaded.
 
-The recorder can recover up to seven days of hourly prices for priority items and up to 90 completed days of daily history, subject to provider coverage. Sales figures are estimates. See the [player guide](companion/BetterPriceTracker/README.txt) for updates, market switching, storage and removal.
+The recorder automatically recovers up to 30 days of hourly prices and estimated sales for every item in your selected market. A price is the lowest listed unit price at that hour. Missing data stays missing. Up to 90 daily averages accumulate from completed UTC dates in the local archive. Earlier price archives and saved lists stay separate. See the [player guide](companion/BetterPriceTracker/README.txt) for updates, market switching, storage and removal.
 
 ## What runs on your PC
 
 | Activity | What to inspect |
 | --- | --- |
-| Market requests | [Recorder.cs](companion/BetterPriceTracker/Recorder.cs), [Daily.cs](companion/BetterPriceTracker/Daily.cs) and [Demand.cs](companion/BetterPriceTracker/Demand.cs) contact [Umbral Market](https://umbralmarket.com/forever) and [TK Auction House](https://auctionhouse.tk.gg/data/) over HTTPS. The providers see your IP, requested market and relevant item IDs. |
-| Storage | [Setup.cs](companion/BetterPriceTracker/Setup.cs) and [FirstRun.cs](companion/BetterPriceTracker/FirstRun.cs) handle settings, backups and optional sign-in. Archives live under `%LOCALAPPDATA%\Darnast\BetterPriceTracker`. |
-| Game import | [Export.cs](companion/BetterPriceTracker/Export.cs) and [Seasons.cs](companion/BetterPriceTracker/Seasons.cs) prepare local data. The dedicated `Darnast_BPTData` folder contains the import. The recorder does not place orders or need game credentials. |
+| Market requests | [Sync.cs](companion/BetterPriceTracker/Sync.cs) requests hourly snapshots and missing UTC dates from [Auction House](https://auctionhouse.tk.gg/data/) over HTTPS. It sends the selected market, a public Darnast client name and a contact URL. The provider sees your IP. [Feed.cs](companion/BetterPriceTracker/Feed.cs) reads the named hourly fields. |
+| Storage | [Setup.cs](companion/BetterPriceTracker/Setup.cs) and [FirstRun.cs](companion/BetterPriceTracker/FirstRun.cs) handle settings, backups and optional sign-in. [Archive.cs](companion/BetterPriceTracker/Archive.cs) stores compressed dates under `%LOCALAPPDATA%\Darnast\BetterPriceTracker`. |
+| Game import | [Export.cs](companion/BetterPriceTracker/Export.cs) writes compact item records for on-demand decoding. The dedicated `Darnast_BPTData` folder contains the import. The recorder does not place orders or need game credentials. |
 | Installation | [recorder_msi.py](tools/recorder_msi.py) defines the Windows Installer package, Start menu shortcut and interactive setup. |
 
 ## Verify the installer
@@ -57,9 +59,19 @@ python tests/inspect_msi.py
 
 The build runs offline tests and writes `dist/BPTRecorder.exe` and an MSI to `dist`. The second command checks the installer database and compares the embedded files without installing the app.
 
+### Benchmark whole-market recovery
+
+After the Windows build, run the offline benchmark.
+
+```powershell
+.\dist\RecorderTest3.exe --benchmark
+```
+
+This generates a synthetic market with 6,191 items in every hour across a 720-hour window. It exercises the recorder's feed parser, archive, recovery and export, then advances an hour and checks that only one request is needed. It prints elapsed time with and without fixture generation, process peak working set, raw JSON volume and file sizes. The resulting `dist/benchmark/Data.lua` can be used to benchmark the add-on separately. The fixture excludes network latency and request pacing. Measure a live sync and check load time in WoW before distributing a build.
+
 ### Compare the original 2.6.0 executable
 
-After building, run this check with the original download.
+Build from the original 2.6.0 source snapshot and run this check with the original download. Later recorder versions produce different executables.
 
 ```powershell
 python tests/compare_260.py "$HOME\Downloads\Better-Price-Tracker-Recorder-2.6.0-Setup.msi"
@@ -71,4 +83,4 @@ The check first verifies the original MSI and its embedded executable by SHA-256
 
 The recorder code, build scripts, tests and documentation are [MIT licensed](LICENSE). See [NOTICE](NOTICE) for the icon, brand and third-party data. The in-game addon is distributed separately.
 
-Data by [Umbral Market](https://umbralmarket.com/forever) · Estimated sales from [TK Auction House](https://auctionhouse.tk.gg/data/)
+Prices and estimated sales by [Auction House](https://auctionhouse.tk.gg/data/).

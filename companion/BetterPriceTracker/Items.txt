@@ -1,7 +1,0 @@
-# Seven-day hourly catch-up for selected base items (one ID per line).
-# Edit this file while the recorder is closed. Keep the list short.
-13463  # Dreamfoil
-13465  # Mountain Silversage
-13454  # Greater Arcane Elixir
-3356   # Kingsblood
-13466  # Plaguebloom

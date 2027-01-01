@@ -7,8 +7,9 @@ using System.Text.RegularExpressions;
 using System.Text;
 
 static partial class Recorder {
-    const string Release="2.6.0";
-    const string LinkNote="Darnast Better Price Tracker - Umbral Market";
+    const string Release="3.0.0";
+    const string LinkNote="Darnast Better Price Tracker Recorder";
+    const string LegacyLinkNote="Darnast Better Price Tracker - Umbral Market";
 #if BPT_TEST
     static string StartupFolder { get { return Path.Combine(Home,"Test Startup"); } }
     static string BackupFolder { get { return Path.Combine(Home,"Test Backups"); } }
@@ -41,7 +42,7 @@ static partial class Recorder {
         const string conflict="An unrecognized startup shortcut was left alone. Check the shortcut in your Windows Startup folder first.";
         Require(!String.IsNullOrEmpty(target) && Regex.IsMatch(target,@"^[a-zA-Z]:\\") &&
             Path.GetFileName(target).Equals("BPTRecorder.exe",StringComparison.OrdinalIgnoreCase) &&
-            (string)link.Arguments=="/background" && (string)link.Description==LinkNote,conflict);
+            (string)link.Arguments=="/background" && ((string)link.Description==LinkNote || (string)link.Description==LegacyLinkNote),conflict);
         var state=new SignIn{FileName=path,Target=target};
         bool same=string.Equals(target,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         state.Current=same && path==ManagedLink;
@@ -49,7 +50,7 @@ static partial class Recorder {
         else if(File.Exists(target)){
             NoLink(target);
             var info=FileVersionInfo.GetVersionInfo(target);
-            Require(info.ProductName==Title && info.CompanyName=="Darnast" && info.FileMajorPart==2,conflict);
+            Require(info.ProductName==Title && info.CompanyName=="Darnast" && (info.FileMajorPart==2 || info.FileMajorPart==3),conflict);
             Require(new Version(info.FileVersion)<=new Version(Release+".0"),"This shortcut belongs to a newer recorder. Open that version instead.");
             state.Version=new Version(info.FileVersion).ToString(3);
         }
@@ -186,7 +187,7 @@ static partial class Recorder {
         using(var reader=File.OpenText(path)){
             string line;
             for(int i=0;i<3 && (line=reader.ReadLine())!=null;i++){
-                var match=Regex.Match(line,@"^Better Price Tracker (2\.\d+\.\d+(?: Portable)?)\s");
+                var match=Regex.Match(line,@"^Better Price Tracker ([23]\.\d+\.\d+(?: Portable)?)\s");
                 if(match.Success)return match.Groups[1].Value;
             }
         }
@@ -195,7 +196,7 @@ static partial class Recorder {
     static bool Welcome(SignIn previous,bool existing,out bool enabled){
         string old=previous.FileName==null?"Windows sign-in is currently off.":previous.Current?"Windows already starts this version.":
             "Windows points to "+(previous.Version??"an earlier copy")+". Confirm below to replace its shortcut.";
-        string prompt=existing?"Your markets, history and priority lists stay in place. We’ll back up the recorder data before starting.":"Next, choose your WoW Forever AddOns folder and market.";
+        string prompt=existing?"Your earlier data stays separate. We’ll back it up before starting the new Auction House archive. Update the addon before using this version.":"Next, choose your WoW Forever AddOns folder and market.";
         string from=existing?SavedVersion():"";
         string header=from!="" && from!=Release?"Update "+from+" to "+Release:existing?"Set up "+Release:"Set up your recorder";
         using(var f=Guide(header,prompt+"\r\n"+old)){
@@ -215,16 +216,9 @@ static partial class Recorder {
             return ok;
         }
     }
-    static int ActiveHourCount(){
-        if(!File.Exists(Archive))return 0;
-        NoLink(Archive);
-        int count=0;
-        foreach(string row in File.ReadLines(Archive))if(row.StartsWith("P.umbral("))count++;
-        return count;
-    }
-    static void ShowStarted(int hours,string backup){
+    static void ShowStarted(string backup){
         string note=Label+"     |     Sign-in shortcut: "+StartupLabel()+"\r\n"+
-            (hours>0?hours+" hours in your active price history.":"No hourly prices yet. Check status after the next scan.")+
+            "All listed items sync automatically. Check status for coverage." +
             "\r\n"+(backup!=null?"Your previous recorder data was backed up.":"Your settings are saved in your Windows profile.");
         using(var f=Guide("Recorder "+Release+" is running",note)){
             var status=new Label{Left=22,Top=172,Width=510,Height=74};
