@@ -107,6 +107,13 @@ static partial class Recorder {
         Assert(none.Hours[h][0].Ask==0 && none.Hours[h][0].Sold==9,"zero price for sold out");
         var today=new Feed(HistoryData(h,row)).History(day,h);
         Assert(!today.Complete && NeedsDay(today,day,h+24),"current UTC date never finalized early");
+        var delayed=new Feed(HistoryData(h,row)).History(day,h+3);
+        delayed.Merge(new Feed(LatestData(h+3,row)).Latest(h+3,out meta));
+        Assert(NeedsDay(delayed,day,h+4),"catch up the lagging end of a current date");
+        var blankHour=HistoryData(h,row).Replace(PriceData(h,row),
+            "\"t\":"+(h*3600000+12000)+",\"dt\":3600000,\"items\":{}");
+        Reject(delegate{today.Merge(new Feed(blankHour).History(day,h));});
+        Assert(today.Hours[h][0].Ask==3000,"empty response preserves good hour");
         var complete=new Feed(HistoryData(h,row)).History(day,h+24);
         Assert(complete.Complete && !NeedsDay(complete,day,h+24),"complete date with holes");
         SaveDay(complete);

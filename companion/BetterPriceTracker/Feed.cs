@@ -194,6 +194,8 @@ static partial class Recorder {
                 Expect('}');
             }
             Boundary();
+            // An empty market response cannot supersede a good cached hour.
+            Require(quotes.Count>0,"Empty auction snapshot.");
             day.Hours.Add(h,quotes.ToArray());p=o.End;return h;
         }
         internal Day Latest(long now,out SnapshotIndex index){
@@ -201,7 +203,6 @@ static partial class Recorder {
             p=o["t"];long h=Integer(9999999999999)/3600000;
             var day=new Day{Date=h/24};
             Snapshot(o,day,now);
-            Require(day.Hours[h].Length>0,"No auction data in latest snapshot.");
             p=o["days"];Fields dates=Index();
             index=new SnapshotIndex{Stamp=h,First=UtcDay(dates,"first"),Last=UtcDay(dates,"last")};
             Require(index.First<=day.Date && index.First<=index.Last && index.Last<=now/24,"Incorrect market date range.");
@@ -224,7 +225,11 @@ static partial class Recorder {
                 }while(Eat(','));
                 Expect(']');
             }
-            Boundary();return day;
+            Boundary();
+            // The current-day file can lag behind /latest. Retry its tail
+            // next hour while leaving gaps inside the returned range alone.
+            if(date==stamp/24)day.CheckedThrough=Math.Min(stamp,prev<0?date*24-1:prev);
+            return day;
         }
     }
 }
