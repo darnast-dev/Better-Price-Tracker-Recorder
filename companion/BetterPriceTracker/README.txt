@@ -21,10 +21,10 @@ QUICK START
    Choose Done to leave the recorder running in the Windows tray.
 5. Double-click the green book to check Status and coverage. After the
    first sync, launch or restart WoW. Enable Better Price Tracker and
-   Better Price Tracker - Local Data. In /bpt settings choose Auto or
-   Imported as the price source and leave TSM mode off.
+   Better Price Tracker - Local Data. In /bpt settings, open Price sources
+   and select Windows recorder.
 
-Use a Better Price Tracker addon that supports the schema 2 import.
+Use Better Price Tracker 3.0.0 or later for the schema 2 import.
 Earlier addons cannot read this version's data. Leave the recorder
 running until Status and coverage shows a full snapshot. Try /reload
 to refresh charts. Check /bpt status to see what the addon loaded.
@@ -47,8 +47,8 @@ use /bpt market eu-120 for EU RP Horde, then /reload. Use /bpt market auto
 and /reload to restore Automatic. Hardcore and neutral imports are unavailable.
 
 Optional TSM mode uses TradeSkillMaster, its AppHelper addon and a matching
-TSM Desktop App sync. It bypasses recorder prices. Untick Use TradeSkillMaster
-(TSM) to return to the previous price source.
+TSM Desktop App sync. It bypasses recorder prices. To switch back, select Windows
+recorder under Price sources in /bpt settings.
 
 UPDATING FROM A 2.x RECORDER
 

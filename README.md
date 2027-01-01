@@ -12,7 +12,7 @@ Check prices and share charts in the [Better Price Tracker Web App](https://darn
 
 1. Install the addon from CurseForge and close WoW. Get the MSI from the [recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). Check the download before opening it.
 2. Choose your AddOns folder and one market. The recorder supports Alliance and Horde in EU and US on PvP, Normal, RP and RP-PvP. Starting at Windows sign-in is optional.
-3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. Choose Auto or Windows recorder in `/bpt settings` and leave TSM mode off.
+3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. In `/bpt settings`, open **Price sources** and select **Windows recorder**.
 4. Hover over an item and press **H** for its history. If a chart is empty, let the recorder finish syncing and try `/reload` later. Check `/bpt status` to see what the game loaded.
 
 The recorder automatically recovers up to 30 days of hourly prices and estimated sales for every item in your selected market. A price is the lowest listed unit price at that hour. Check the snapshot time before buying. Live listings can change between snapshots. Missing data stays missing. Up to 90 daily averages accumulate from completed UTC dates in the local archive. Earlier price archives and saved lists stay separate. See the [player guide](companion/BetterPriceTracker/README.txt) for updates, market switching, storage and removal.
