@@ -54,7 +54,7 @@ static partial class Recorder {
     static string Local(long h){return DateTimeOffset.FromUnixTimeSeconds(h*3600).ToLocalTime().ToString("dd MMM HH:mm");}
     static void Require(bool ok,string msg){if(!ok)throw new InvalidDataException(msg);}
     static void Backoff(WebException error){
-        var reply=error.Response as HttpWebResponse;
+        var reply=error.Response;
         if(reply==null)return;
         using(reply){
             int seconds;
@@ -85,7 +85,8 @@ static partial class Recorder {
                     var last=ReadIndex();
                     if(last!=null){
                         Publish(last.Stamp);
-                        Status("Using cached prices. Latest full snapshot  "+Local(last.Stamp)+"\r\n"+coverage);
+                        Status("Using cached prices. Latest full snapshot  "+Local(last.Stamp)+"\r\n"+coverage+
+                            "\r\nHistory may be partial until the next successful check.");
                     }else Status("Waiting for the next provider check.");
                     return;
                 }

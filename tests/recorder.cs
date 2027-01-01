@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Diagnostics;
 using System.Globalization;
@@ -45,6 +46,11 @@ static partial class Recorder {
         PrepareArchive();
         SelectDestination(Directory.CreateDirectory(Path.Combine(Home,"WoW","Interface","AddOns")).FullName);
         CheckOutput();ProbeOutput();
+    }
+    sealed class Throttle : WebResponse {
+        readonly WebHeaderCollection headers=new WebHeaderCollection{{"Retry-After","7200"}};
+        public override WebHeaderCollection Headers {get{return headers;}}
+        public override void Close(){}
     }
     static void Cases(){
         Assert(BookIcon.Width>0 && BookIcon.Height>0,"book icon");
@@ -137,13 +143,17 @@ static partial class Recorder {
         });
         Assert(calls==2 && File.ReadAllText(old)=="previous history","304 and archive separation");
         before=File.ReadAllText(DataFile);
-        Reject(delegate{
-            SyncMarket(delegate(string path,string tag,out string next){
-                next="\"two\"";
-                return path=="/latest"?LatestData(h+26,row):HistoryData(h+25,row).Replace("eu-2-113","us-2-113");
-            });
+        Reject(delegate{SyncMarket(delegate(string path,string tag,out string next){
+            next="\"stale\"";return LatestData(h+26,row).Replace("eu-2-113","us-2-113");
+        });});
+        Assert(File.ReadAllText(DataFile)==before && ReadIndex().Stamp==h+24,"bad latest preserves import");
+        SyncMarket(delegate(string path,string tag,out string next){
+            next="\"two\"";
+            return path=="/latest"?LatestData(h+26,row):HistoryData(h+25,row).Replace("eu-2-113","us-2-113");
         });
-        Assert(File.ReadAllText(DataFile)==before,"bad recovery response preserves import");
+        Assert(File.ReadAllText(DataFile).Contains("stamp="+(h+26)+",") && coverage.Contains("3 of 720") &&
+            report.Contains("Partial history") && !ReadDay(day+1,true).Hours.ContainsKey(h+25),
+            "bad recovery file skipped, latest and cache published");
         SyncMarket(delegate(string path,string tag,out string next){
             next=null;
             if(path=="/latest"){Assert(tag=="\"two\"","resumed ETag");return null;}
@@ -151,8 +161,44 @@ static partial class Recorder {
             return HistoryData(h+25,row);
         });
         Assert(ReadDay(day+1,true).Hours.Count==3 && coverage.Contains("4 of 720"),"resumed after a gap");
-        WriteText(TimerPath,(Now+7200).ToString());Check();
+        long start=Now;
+        int tries=0;
+        SyncMarket(delegate(string path,string tag,out string next){
+            next="\"three\"";tries++;
+            if(path=="/latest")return LatestData(h+27,row).Replace("\"first\":\""+DateName(day+1)+"\"",
+                "\"first\":\""+DateName(day-3)+"\"");
+            Assert(path=="/day/"+DateName(day-1),"first missing old day");
+            throw new WebException("Throttle",null,WebExceptionStatus.ProtocolError,new Throttle());
+        });
+        Assert(tries==2 && nextCheck>=start+7200 && report.Contains("Partial history") &&
+            coverage.Contains("5 of 720") && File.ReadAllText(DataFile).Contains("stamp="+(h+27)+","),
+            "throttle stops recovery and publishes fresh data");
+        nextCheck=0;Check();
         Assert(nextCheck>Now+3600 && issue==null,"provider budget survives restarts");
+        // Simulate the next scheduled check. One bad historical file cannot
+        // block the next hour or an earlier, valid archive.
+        nextCheck=Now+3600;
+        issue=null;
+        SyncMarket(delegate(string path,string tag,out string next){
+            next="\"four\"";
+            if(path=="/latest")return LatestData(h+28,row).Replace("\"first\":\""+DateName(day+1)+"\"",
+                "\"first\":\""+DateName(day-2)+"\"");
+            if(path=="/day/"+DateName(day-1))return "{\"bad\":1}";
+            Assert(path=="/day/"+DateName(day-2),"remaining historical date");
+            return HistoryData(h-48,row);
+        });
+        Assert(report.Contains("Partial history") && coverage.Contains("7 of 720") &&
+            File.ReadAllText(DataFile).Contains("stamp="+(h+28)+",") && ReadDay(day-1,false)==null &&
+            ReadDay(day-2,false).Complete,"skip invalid older date without blocking recovery");
+        issue=null;
+        SyncMarket(delegate(string path,string tag,out string next){
+            next=null;
+            if(path=="/latest")return null;
+            Assert(path=="/day/"+DateName(day-1),"only retry missing date");
+            return HistoryData(h-24,row);
+        });
+        Assert(!report.Contains("Partial history") && coverage.Contains("8 of 720"),"old day recovered");
+        Console.WriteLine("PASS partial recovery, retained latest, throttle persistence and resumption");
         Console.WriteLine("PASS 16 markets, independent backups, locks, conditional GET, validation, gaps, sales, daily means, flags, import safety and restart");
     }
     internal static void Test(bool bench){

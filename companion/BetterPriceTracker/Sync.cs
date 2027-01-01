@@ -84,6 +84,7 @@ static partial class Recorder {
         long stamp=index.Stamp;
         long first=Math.Max(index.First,(stamp-ActiveHours+1)/24);
         int fetched=0, unavailable=0;
+        bool paused=false;
         // Start with recent dates. Checkpoint each completed day and recover
         // the rest on a later check if offline or interrupted.
         for(long d=Math.Min(index.Last,stamp/24);d>=first;d--){
@@ -95,17 +96,31 @@ static partial class Recorder {
 #if !BPT_TEST
             if(Stop.WaitOne(1500+jitter.Next(1500)))break;
 #endif
-            string data;
+            Day day;
             try{
-                data=fetch("/day/"+DateName(d),null,out etag);
+                string data=fetch("/day/"+DateName(d),null,out etag);
+                day=new Feed(data).History(d,stamp);
             }catch(WebException ex){
                 var response=ex.Response as HttpWebResponse;
-                if(response==null || response.StatusCode!=HttpStatusCode.NotFound || response.Headers["Retry-After"]!=null)
-                    throw;
-                response.Close();
+                if(response!=null && response.StatusCode==HttpStatusCode.NotFound && response.Headers["Retry-After"]==null){
+                    response.Close();unavailable++;continue;
+                }
+                // A throttle or outage pauses the whole market. Persist any
+                // longer deadline immediately, before rebuilding the import.
+                Backoff(ex);
+                nextCheck=Math.Max(nextCheck,Now+3600);
+                WriteText(TimerPath,nextCheck.ToString(CultureInfo.InvariantCulture));
+                paused=true;break;
+            }catch(IOException){
+                // Interrupted response. Local archive I/O stays outside this catch.
+                paused=true;break;
+            }catch(Exception ex){
+                // Reject just this file. A missing field or bad date in one
+                // historical reply must not strand an otherwise healthy feed.
+                if(!(ex is InvalidDataException || ex is FormatException || ex is ArgumentException ||
+                    ex is System.Collections.Generic.KeyNotFoundException))throw;
                 unavailable++;continue;
             }
-            var day=new Feed(data).History(d,stamp);
             if(existing!=null){
                 var merged=ReadDay(d,true);
                 merged.Merge(day);day=merged;
@@ -114,11 +129,12 @@ static partial class Recorder {
             fetched++;
         }
         if(Stop.WaitOne(0))return;
-        // Do not replace a previous import if a response fails validation.
+        // Only the validated latest and successfully saved dates are eligible.
         Publish(stamp);
         TrimHistory(stamp);
-        if(unavailable>0)issue=unavailable+" UTC dates unavailable. Gaps will be checked later.";
-        if(stamp<Hour-2)issue="No recent snapshot. Displaying the last available prices.";
+        if(paused || unavailable>0)issue="Partial history. "+(paused?"Recovery paused. ":unavailable+" UTC date(s) unavailable. ")+
+            "Cached hours retained. Recovery resumes at the next check.";
+        if(stamp<Hour-2)issue=(issue==null?"":issue+"\r\n")+"No recent snapshot. Displaying the last available prices.";
         Status("Latest full snapshot  "+Local(stamp)+"\r\n"+coverage+
             "\r\n"+fetched+" dates recovered on this check."+(issue!=null?"\r\n"+issue:""));
     }
