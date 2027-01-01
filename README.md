@@ -8,14 +8,14 @@ Check prices and share charts in the [Better Price Tracker Web App](https://darn
 
 ## For players
 
-**3.0.0 is a source candidate.** The published 2.6.0 installer is unchanged and still uses its original feeds. The instructions below describe the candidate and require a Better Price Tracker add-on that reads schema 2. Update the add-on before switching recorders.
+**Update Better Price Tracker to 3.0.0 or later before installing Recorder 3.0.0.** The updated addon can still read Recorder 2.6.0 data. Switching is optional. To upgrade, close WoW and exit the old recorder from the tray, then install the new MSI. Check your market after setup.
 
 1. Install the addon from CurseForge and close WoW. Get the MSI from the [recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). Check the download before opening it.
 2. Choose your AddOns folder and one market. The recorder supports Alliance and Horde in EU and US on PvP, Normal, RP and RP-PvP. Starting at Windows sign-in is optional.
-3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. Choose Auto or Imported in `/bpt settings` and leave TSM mode off.
+3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. Choose Auto or Windows recorder in `/bpt settings` and leave TSM mode off.
 4. Hover over an item and press **H** for its history. If a chart is empty, let the recorder finish syncing and try `/reload` later. Check `/bpt status` to see what the game loaded.
 
-The recorder automatically recovers up to 30 days of hourly prices and estimated sales for every item in your selected market. A price is the lowest listed unit price at that hour. Missing data stays missing. Up to 90 daily averages accumulate from completed UTC dates in the local archive. Earlier price archives and saved lists stay separate. See the [player guide](companion/BetterPriceTracker/README.txt) for updates, market switching, storage and removal.
+The recorder automatically recovers up to 30 days of hourly prices and estimated sales for every item in your selected market. A price is the lowest listed unit price at that hour. Check the snapshot time before buying. Live listings can change between snapshots. Missing data stays missing. Up to 90 daily averages accumulate from completed UTC dates in the local archive. Earlier price archives and saved lists stay separate. See the [player guide](companion/BetterPriceTracker/README.txt) for updates, market switching, storage and removal.
 
 ## What runs on your PC
 
@@ -28,25 +28,17 @@ The recorder automatically recovers up to 30 days of hourly prices and estimated
 
 ## Verify the installer
 
-**Version 2.6.0** is the first public source snapshot. The existing unsigned MSI was built before this repository's automated release workflow. Keep Windows protections enabled. If Windows blocks the download, stop.
+Download **Better-Price-Tracker-Recorder-3.0.0-Setup.msi** and **SHA256SUMS** from the [v3.0.0 release](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/releases/tag/v3.0.0). The Windows installer is unsigned. Keep Windows protections enabled. If Windows blocks the download or verification fails, stop.
 
-Run PowerShell from the folder containing the original installer.
-
-```powershell
-Get-FileHash .\Better-Price-Tracker-Recorder-2.6.0-Setup.msi -Algorithm SHA256
-```
-
-Expected SHA-256 for the 348,160-byte MSI
-
-```text
-6a88a42bce7c50bb63f60480cf13a8c30bf2e5b0d372b4b9ecadd507232214d3
-```
-
-A match confirms the bytes match this release. It cannot establish safety. The original MSI has no GitHub build attestation. The [Windows workflow](.github/workflows/windows.yml) is set up to publish checksums and build attestations for future versioned installers. For those releases, use the GitHub CLI and the downloaded file name.
+In PowerShell, compare the SHA-256 with the matching line of SHA256SUMS. If you have the GitHub CLI, verify the build attestation too.
 
 ```powershell
-gh attestation verify .\Better-Price-Tracker-Recorder-X.Y.Z-Setup.msi --repo darnast-dev/Better-Price-Tracker-Recorder
+Get-FileHash .\Better-Price-Tracker-Recorder-3.0.0-Setup.msi -Algorithm SHA256
+Get-Content .\SHA256SUMS
+gh attestation verify .\Better-Price-Tracker-Recorder-3.0.0-Setup.msi --repo darnast-dev/Better-Price-Tracker-Recorder
 ```
+
+The checksum identifies the file. An attestation links the build to this repository. Neither guarantees safety. For the earlier installer, see the [2.6.0 verification instructions](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/tree/v2.6.0#verify-the-installer).
 
 ## Build from source
 
