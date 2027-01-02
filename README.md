@@ -2,7 +2,7 @@
 
 **Auction history for WoW Forever, even when the game is closed.** This optional Windows tray app by **Darnast** saves price snapshots on your PC. The [Better Price Tracker addon](https://www.curseforge.com/wow/addons/better-price-tracker) reads them when you log in or reload the UI.
 
-[**Download and setup**](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/) · [Verify the installer](#verify-the-installer) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[**Download and setup**](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/) · [SmartScreen warning](#windows-protected-your-pc) · [Verify the installer](#verify-the-installer) · [Build from source](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 Check prices and share charts in the [Better Price Tracker Web App](https://darnast.vercel.app/web-apps/better-price-tracker/). Browse [Darnast’s WoW add-ons](https://darnast.vercel.app/darnast-addons/) for more in-game tools.
 
@@ -10,7 +10,7 @@ Check prices and share charts in the [Better Price Tracker Web App](https://darn
 
 **Update Better Price Tracker to 3.0.0 or later before installing Recorder 3.0.0.** The updated addon can still read Recorder 2.6.0 data. Switching is optional. To upgrade, close WoW and exit the old recorder from the tray, then install the new MSI. Check your market after setup.
 
-1. Install the addon from CurseForge and close WoW. Get the MSI from the [recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). Check the download before opening it.
+1. Install the addon from CurseForge and close WoW. Get the MSI from the [recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). [Verify the download](#verify-the-installer) before opening it.
 2. Choose your AddOns folder and one market. The recorder supports Alliance and Horde in EU and US on PvP, Normal, RP and RP-PvP. Starting at Windows sign-in is optional.
 3. Double-click the green book in the tray. Once **Latest full snapshot** has a time, start WoW and enable **Better Price Tracker** and **Better Price Tracker – Local Data**. In `/bpt settings`, open **Price sources** and select **Windows recorder**.
 4. Hover over an item and press **H** for its history. If a chart is empty, let the recorder finish syncing and try `/reload` later. Check `/bpt status` to see what the game loaded.
@@ -26,19 +26,42 @@ The recorder automatically recovers up to 30 days of hourly prices and estimated
 | Game import | [Export.cs](companion/BetterPriceTracker/Export.cs) writes compact item records for on-demand decoding. The dedicated `Darnast_BPTData` folder contains the import. The recorder does not place orders or need game credentials. |
 | Installation | [recorder_msi.py](tools/recorder_msi.py) defines the Windows Installer package, Start menu shortcut and interactive setup. |
 
+## Windows protected your PC
+
+| SmartScreen warning | After selecting **More info** |
+| --- | --- |
+| ![Windows protected your PC with More info and Don’t run](docs/smartscreen.png) | ![SmartScreen showing the Recorder installer, Unknown publisher and available actions](docs/smartscreen-details.png) |
+
+Recorder 3.0.0 is unsigned. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) can show **Windows protected your PC** when a file hasn’t established a reputation yet. An “unrecognized app” warning alone doesn’t mean Windows found a virus. You still need to check the file.
+
+**More info** shows the filename and publisher. An unsigned installer can show **Unknown publisher**. If you haven’t [verified the download](#verify-the-installer), select **Don’t run** first. **Run anyway**, when available, starts the installer despite the warning. Only consider it for a verified official download from a source you trust.
+
+**Stop** if a security tool reports a threat, the filename is unexpected, any check fails, Windows blocks the download or installation, or you’re unsure. Keep protections on. See the [SmartScreen guide](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/#smartscreen).
+
 ## Verify the installer
 
-Download **Better-Price-Tracker-Recorder-3.0.0-Setup.msi** and **SHA256SUMS** from the [v3.0.0 release](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/releases/tag/v3.0.0). The Windows installer is unsigned. Keep Windows protections enabled. If Windows blocks the download or verification fails, stop.
-
-In PowerShell, compare the SHA-256 with the matching line of SHA256SUMS. If you have the GitHub CLI, verify the build attestation too.
+Get `Better-Price-Tracker-Recorder-3.0.0-Setup.msi` from the [official v3.0.0 release](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/releases/tag/v3.0.0) or the [Recorder website](https://darnast.vercel.app/darnast-addons/better-price-tracker/recorder/). Open PowerShell in the folder containing the MSI. If your browser added a number, as in `Setup (2).msi` above, edit `$file` to match the exact copy you plan to open. This compares its SHA-256 with the value in [SHA256SUMS](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/releases/download/v3.0.0/SHA256SUMS).
 
 ```powershell
-Get-FileHash .\Better-Price-Tracker-Recorder-3.0.0-Setup.msi -Algorithm SHA256
-Get-Content .\SHA256SUMS
-gh attestation verify .\Better-Price-Tracker-Recorder-3.0.0-Setup.msi --repo darnast-dev/Better-Price-Tracker-Recorder
+$file = '.\Better-Price-Tracker-Recorder-3.0.0-Setup.msi'
+$expected = '50198c5600dbd88ebd7d203eab883c3e9b899260f976cb9962f7d92a39aa46f6'
+(Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -eq $expected
 ```
 
-The checksum identifies the file. An attestation links the build to this repository. Neither guarantees safety. For the earlier installer, see the [2.6.0 verification instructions](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/tree/v2.6.0#verify-the-installer).
+**True** means your copy matches the released installer. **False** or an error means stop.
+
+### Check the source of the build
+
+Review the [open-source code for v3.0.0](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/tree/v3.0.0), the [build attestation](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/attestations/89907721) and the [GitHub Actions run](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/actions/runs/53206355113). The attestation records which workflow built this file and which source commit it used. To verify it, use the latest [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) in the same PowerShell window.
+
+```powershell
+$repo = 'darnast-dev/Better-Price-Tracker-Recorder'
+gh attestation verify $file --repo $repo `
+  --signer-workflow "$repo/.github/workflows/windows.yml" `
+  --source-digest eb970a1582e89684f36910652cc7147d5771fe82
+```
+
+A successful check links the file to that workflow and commit. Neither check guarantees safety. For the earlier installer, see the [2.6.0 verification instructions](https://github.com/darnast-dev/Better-Price-Tracker-Recorder/tree/v2.6.0#verify-the-installer).
 
 ## Build from source
 
